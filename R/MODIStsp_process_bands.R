@@ -300,8 +300,7 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
           outfile_vrt_prev,
           te = outfile_prev_bbox,
           tap = TRUE,
-          tr = raster::res(suppressWarnings(raster::raster(outfile_vrt_prev2))), #nolint
-          overwrite = TRUE
+          tr = raster::res(suppressWarnings(raster::raster(outfile_vrt_prev2))) #nolint
         )
       }
 
@@ -371,8 +370,7 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
                                   tr        = raster::res(suppressWarnings(raster::raster(outfile_vrt_or))), #nolint
                                   srcnodata = nodata_in,
                                   vrtnodata = nodata_out,
-                                  sd        = band,
-                                  overwrite = TRUE)
+                                  sd        = band)
     }
   }
 
