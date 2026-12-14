@@ -1,5 +1,13 @@
 # MODIStsp dev
 
+## Bug fixes
+- `MODIStsp_process_bands()` now passes projection *strings* (WKT) to
+  `gdalUtilities::*` `a_srs`/`s_srs`/`t_srs`, instead of the `sf::st_crs`
+  objects it was passing. Recent GDAL (>= ~3.12) rejected the `crs` object with
+  "buildvrt: options error" / "Zero positional arguments expected", blocking all
+  processing after download. The `crs` objects are kept for the existing `$wkt`
+  comparisons.
+
 ## Major changes
 - Migrate the download backend to the NASA Earthdata Cloud. NASA retired the LP
   DAAC Data Pool for MODIS on 2025-06-30 (and legacy OPeNDAP on 2025-09-19),

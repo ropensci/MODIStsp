@@ -58,6 +58,14 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
                                    nodata_change,
                                    gui, verbose, parallel) {
 
+  # `gdalUtilities::*` a_srs/s_srs/t_srs expect a projection *string* (WKT or
+  # PROJ), but `outproj_str`/`mod_proj_str` are `sf::st_crs` objects. They must
+  # stay `crs` objects for the `$wkt`/`!=` comparisons further down, so derive
+  # WKT strings here and use those only in the GDAL calls. Older GDAL tolerated
+  # the `crs` object; GDAL >= ~3.12 errors ("buildvrt: options error").
+  mod_proj_wkt <- if (inherits(mod_proj_str, "crs")) mod_proj_str$wkt else mod_proj_str
+  outproj_wkt  <- if (inherits(outproj_str, "crs")) outproj_str$wkt else outproj_str
+
   tmpdir <- file.path(tempdir(), "mstp_temp")
   dir.create(tmpdir, showWarnings = FALSE)
 
@@ -189,7 +197,7 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
                                   output.vrt = outfile_vrt,
                                   srcnodata = nodata_in,
                                   vrtnodata = nodata_out,
-                                  a_srs = mod_proj_str)
+                                  a_srs = mod_proj_wkt)
     } else {
       # If multiple NODATA, do not change the nodata value in the VRT, because
       # it is dealt with later
@@ -197,7 +205,7 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
       gdalUtilities::gdalbuildvrt(files_in,
                                   outfile_vrt,
                                   sd = band,
-                                  a_srs = mod_proj_str,
+                                  a_srs = mod_proj_wkt,
                                   dryrun = F)
 
     }
@@ -427,7 +435,7 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
            GdalTranslate = gdalUtilities::gdal_translate(
              outfile_vrt,
              outrep_file_0,
-             a_srs    = mod_proj_str,
+             a_srs    = mod_proj_wkt,
              of       = out_format,
              ot       = as.character(datatype),
              a_nodata = nodata_out,
@@ -437,8 +445,8 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
            ),
            Resample0_Resize0 = gdalUtilities::gdalwarp(
              outfile_vrt, outrep_file_0,
-             s_srs = mod_proj_str,
-             t_srs = outproj_str,
+             s_srs = mod_proj_wkt,
+             t_srs = outproj_wkt,
              of    = out_format,
              r     = resampling,
              co    = paste("COMPRESS", compress, sep = "="),
@@ -451,8 +459,8 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
            ),
            Resample0_Resize1 = gdalUtilities::gdalwarp(
              outfile_vrt, outrep_file_0,
-             s_srs  = mod_proj_str,
-             t_srs  = outproj_str,
+             s_srs  = mod_proj_wkt,
+             t_srs  = outproj_wkt,
              of     = out_format,
              r      = resampling,
              te     = bbox,
@@ -466,8 +474,8 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
            ),
            Resample1_Resize0 = gdalUtilities::gdalwarp(
              outfile_vrt, outrep_file_0,
-             s_srs  = mod_proj_str,
-             t_srs  = outproj_str,
+             s_srs  = mod_proj_wkt,
+             t_srs  = outproj_wkt,
              of     = out_format,
              r      = resampling,
              tr     = rep(out_res, 2),
@@ -481,7 +489,7 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
            ),
            Resample1_Resize1 = gdalUtilities::gdalwarp(
              outfile_vrt, outrep_file_0,
-             s_srs     = mod_proj_str, t_srs = outproj_str,
+             s_srs     = mod_proj_wkt, t_srs = outproj_wkt,
              of        = out_format,
              r         = resampling,
              te        = bbox,
@@ -506,7 +514,7 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
            GdalTranslate = gdalUtilities::gdal_translate(
              outfile_vrt,
              outrep_file_0,
-             a_srs     = mod_proj_str,
+             a_srs     = mod_proj_wkt,
              of        = out_format,
              ot        = as.character(datatype),
              a_nodata  = nodata_out
@@ -514,8 +522,8 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
            Resample0_Resize0 = gdalUtilities::gdalwarp(
              outfile_vrt,
              outrep_file_0,
-             s_srs     = mod_proj_str,
-             t_srs     = outproj_str,
+             s_srs     = mod_proj_wkt,
+             t_srs     = outproj_wkt,
              of        = out_format,
              r         = resampling,
              ot        = as.character(datatype),
@@ -526,8 +534,8 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
            Resample0_Resize1  = gdalUtilities::gdalwarp(
              outfile_vrt,
              outrep_file_0,
-             s_srs     = mod_proj_str,
-             t_srs     = outproj_str,
+             s_srs     = mod_proj_wkt,
+             t_srs     = outproj_wkt,
              of        = out_format,
              r         = resampling,
              te        = bbox,
@@ -539,8 +547,8 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
            Resample1_Resize0  =  gdalUtilities::gdalwarp(
              outfile_vrt,
              outrep_file_0,
-             s_srs     = mod_proj_str,
-             t_srs     = outproj_str,
+             s_srs     = mod_proj_wkt,
+             t_srs     = outproj_wkt,
              of        = out_format,
              r         = resampling,
              tr        = rep(out_res, 2),
@@ -552,8 +560,8 @@ MODIStsp_process_bands <- function(out_folder_mod, modislist,
            Resample1_Resize1  =  gdalUtilities::gdalwarp(
              outfile_vrt,
              outrep_file_0,
-             s_srs     = mod_proj_str,
-             t_srs     = outproj_str,
+             s_srs     = mod_proj_wkt,
+             t_srs     = outproj_wkt,
              of        = out_format,
              r         = resampling,
              te        = bbox,
